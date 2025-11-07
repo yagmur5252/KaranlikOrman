@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kayıp Kasaba - İnteraktif Dedektif Oyunu</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Georgia', serif;
+            background: #0a0a0a;
+            color: #e0e0e0;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        #game-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #main-screen {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #location-view {
+            flex: 1;
+            position: relative;
+            background: linear-gradient(to bottom, #1a1a2e, #0f0f1e);
+            border-bottom: 3px solid #8b4513;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .location-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at center, transparent 20%, rgba(0,0,0,0.7) 100%);
+        }
+
+        #location-name {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 28px;
+            font-weight: bold;
+            text-shadow: 2px 2px 8px rgba(0,0,0,0.9);
+            color: #f0e68c;
+            letter-spacing: 2px;
+            z-index: 10;
+        }
+
+        .time-indicator {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            padding: 10px 20px;
+            background: rgba(0,0,0,0.7);
+            border-radius: 10px;
+            font-size: 14px;
+            border: 2px solid #8b4513;
+        }
+
+        .world-indicator {
+            position: absolute;
+            top: 70px;
+            right: 20px;
+            padding: 8px 16px;
+            background: rgba(0,0,0,0.7);
+            border-radius: 10px;
+            font-size: 12px;
+            border: 2px solid;
+        }
+
+        .real-world { border-color: #4a90e2; color: #4a90e2; }
+        .dream-world { border-color: #9b59b6; color: #9b59b6; }
+
+        #clue-container {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 90%;
+        }
+
+        .clue-item {
+            padding: 12px 20px;
+            background: rgba(139, 69, 19, 0.8);
+            border: 2px solid #d4a574;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        }
+
+        .clue-item:hover {
+            background: rgba(139, 69, 19, 1);
+            transform: scale(1.05);
+            box-shadow: 0 6px 15px rgba(212, 165, 116, 0.5);
+        }
+
+        #control-panel {
+            background: linear-gradient(to bottom, #1a1a1a, #0a0a0a);
+            border-top: 3px solid #8b4513;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        #status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            background: rgba(20, 20, 20, 0.8);
+            border-radius: 8px;
+            border: 1px solid #444;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+
+        .status-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        #action-buttons {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 10px;
+        }
+
+        .action-btn {
+            padding: 15px;
+            background: linear-gradient(to bottom, #3a3a3a, #2a2a2a);
+            border: 2px solid #555;
+            border-radius: 8px;
+            color: #e0e0e0;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+        }
+
+        .action-btn:hover {
+            background: linear-gradient(to bottom, #4a4a4a, #3a3a3a);
+            border-color: #8b4513;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.7);
+        }
+
+        .action-btn:active {
+            transform: translateY(0);
+        }
+
+        #modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        #modal-content {
+            background: linear-gradient(to bottom, #2a2a2a, #1a1a1a);
+            border: 3px solid #8b4513;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.9);
+        }
+
+        #modal-title {
+            font-size: 24px;
+            margin-bottom: 20px;
+            color: #f0e68c;
+            border-bottom: 2px solid #8b4513;
+            padding-bottom: 10px;
+        }
+
+        #modal-text {
+            line-height: 1.8;
+            margin-bottom: 20px;
+            font-size: 16px;
+        }
+
+        #modal-close {
+            padding: 12px 30px;
+            background: #8b4513;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+            font-weight: bold;
+            transition: background 0.3s ease;
+        }
+
+        #modal-close:hover {
+            background: #a0522d;
+        }
+
+        .intro-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, #0f0f1e, #1a1a2e, #0f0f1e);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            flex-direction: column;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .intro-title {
+            font-size: 48px;
+            margin-bottom: 20px;
+            color: #f0e68c;
+            text-shadow: 0 0 20px rgba(240, 230, 140, 0.5);
+            animation: pulse 2s infinite;
+        }
+
+        .intro-subtitle {
+            font-size: 20px;
+            margin-bottom: 40px;
+            color: #d4a574;
+            max-width: 600px;
+            line-height: 1.6;
+        }
+
+        .start-btn {
+            padding: 20px 50px;
+            background: #8b4513;
+            border: 3px solid #d4a574;
+            border-radius: 10px;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 20px rgba(139, 69, 19, 0.5);
+        }
+
+        .start-btn:hover {
+            background: #a0522d;
+            transform: scale(1.05);
+            box-shadow: 0 8px 30px rgba(139, 69, 19, 0.8);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .notification {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(139, 69, 19, 0.95);
+            border: 3px solid #d4a574;
+            border-radius: 15px;
+            padding: 30px;
+            font-size: 18px;
+            z-index: 1500;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.9);
+            text-align: center;
+            max-width: 80%;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translate(-50%, -60%); }
+            to { opacity: 1; transform: translate(-50%, -50%); }
+        }
+
+        @media (max-width: 768px) {
+            #location-name { font-size: 20px; top: 10px; }
+            .intro-title { font-size: 32px; }
+            .intro-subtitle { font-size: 16px; }
+            .start-btn { font-size: 18px; padding: 15px 40px; }
+            #action-buttons { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        .clue-list {
+            margin: 15px 0;
+        }
+
+        .clue-list-item {
+            padding: 10px;
+            background: rgba(50, 50, 50, 0.5);
+            border-left: 3px solid #8b4513;
+            margin: 8px 0;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <div id="intro" class="intro-screen">
+        <div class="intro-title">🕯️ KAYIP KASABA 🕯️</div>
+        <div class="intro-subtitle">
+            30 yıldır terk edilmiş bir kasabada kaybolan insanların izini süren bir gazetecisiniz. 
+            Her gece eve döndüğünüzde odalar değişir. 
+            Gerçek ve rüya dünyası arasında geçmişin lanetini çözün.
+        </div>
+        <button class="start-btn" onclick="startGame()">OYUNA BAŞLA</button>
+    </div>
+
+    <div id="game-container" style="display: none;">
+        <div id="main-screen">
+            <div id="location-view">
+                <div class="location-overlay"></div>
+                <div id="location-name">KASABA MEYDANI</div>
+                <div class="time-indicator" id="time-display">GÜN 1 - SABAH</div>
+                <div class="world-indicator real-world" id="world-display">GERÇEK DÜNYA</div>
+                <div id="clue-container"></div>
+            </div>
+        </div>
+
+        <div id="control-panel">
+            <div id="status-bar">
+                <div class="status-item">
+                    <div class="status-icon" style="background: #8b4513; color: white;">📋</div>
+                    <span id="clue-count">İpucu: 0/15</span>
+                </div>
+                <div class="status-item">
+                    <div class="status-icon" style="background: #4a90e2; color: white;">💼</div>
+                    <span id="inventory-count">Envanter: 0/10</span>
+                </div>
+                <div class="status-item">
+                    <div class="status-icon" style="background: #e74c3c; color: white;">❤️</div>
+                    <span id="sanity">Akıl Sağlığı: 100%</span>
+                </div>
+            </div>
+
+            <div id="action-buttons">
+                <button class="action-btn" onclick="investigate()">🔍 Araştır</button>
+                <button class="action-btn" onclick="moveLocation()">🚶 Hareket Et</button>
+                <button class="action-btn" onclick="openJournal()">📓 Günlük</button>
+                <button class="action-btn" onclick="openInventory()">🎒 Envanter</button>
+                <button class="action-btn" onclick="sleep()">💤 Uyu</button>
+                <button class="action-btn" onclick="switchWorld()">🌀 Dünya Değiştir</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal">
+        <div id="modal-content">
+            <h2 id="modal-title">Başlık</h2>
+            <div id="modal-text">İçerik</div>
+            <button id="modal-close" onclick="closeModal()">KAPAT</button>
+        </div>
+    </div>
+
+    <script>
+        const gameState = {
+            day: 1,
+            timeOfDay: 'sabah',
+            currentWorld: 'real',
+            location: 'kasaba_meydani',
+            clues: [],
+            inventory: [],
+            sanity: 100,
+            discoveredLocations: ['kasaba_meydani'],
+            journalEntries: []
+        };
+
+        const locations = {
+            kasaba_meydani: {
+                name: 'Kasaba Meydanı',
+                description: 'Çürümüş ahşap binalarla çevrili meydanda sadece rüzgarın uğultusu duyuluyor.',
+                clues_real: ['kasaba_tarihi', 'eski_gazete'],
+                clues_dream: ['hayalet_sesi', 'kan_izi'],
+                connections: ['kilise', 'ev', 'orman']
+            },
+            kilise: {
+                name: 'Terk Edilmiş Kilise',
+                description: 'Çatısı çökmüş kilisenin içinde garip semboller var.',
+                clues_real: ['kilise_defteri', 'sembol'],
+                clues_dream: ['rahip_ruhu', 'kutsal_ayin'],
+                connections: ['kasaba_meydani', 'mezarlik']
+            },
+            ev: {
+                name: 'Değişen Ev',
+                description: 'Eviniz... ama her gece odalar farklı yerlerde.',
+                clues_real: ['ev_plani', 'mektup'],
+                clues_dream: ['odalar_degisiyor', 'gecenin_sesi'],
+                connections: ['kasaba_meydani']
+            },
+            orman: {
+                name: 'Karanlık Orman',
+                description: 'Ağaçlar o kadar sık ki güneş ışığı içeri girmiyor.',
+                clues_real: ['kayip_kisi', 'ayak_izi'],
+                clues_dream: ['agaclar_fisildas', 'karanlik_varlık'],
+                connections: ['kasaba_meydani', 'gol']
+            },
+            mezarlik: {
+                name: 'Eski Mezarlık',
+                description: 'Mezar taşları 1950\'lerde duruyor. Son mezar 30 yıl önce.',
+                clues_real: ['mezar_kayitlari', 'son_cenaze'],
+                clues_dream: ['olulerin_fisiltisi', 'gece_ayin'],
+                connections: ['kilise']
+            },
+            gol: {
+                name: 'Göl Kıyısı',
+                description: 'Durgun sular bir şey saklıyor gibi.',
+                clues_real: ['batan_araba', 'cesaret'],
+                clues_dream: ['su_altindan_sesler', 'batik_sehir'],
+                connections: ['orman']
+            }
+        };
+
+        const clueDatabase = {
+            kasaba_tarihi: {
+                name: '📜 Kasaba Tarihi',
+                description: 'Kasaba 1950\'de gizemli bir olay sonrası terk edilmiş. Kayıtlarda "Kara Gece" olarak geçiyor.',
+                world: 'real'
+            },
+            eski_gazete: {
+                name: '📰 Eski Gazete',
+                description: '1995 tarihli gazete: "Kasabada 5. kayıp: Polis çaresiz"',
+                world: 'real'
+            },
+            hayalet_sesi: {
+                name: '👻 Hayalet Sesi',
+                description: 'Rüyada duyduğunuz sesler gerçek gibi: "Bizi kurtar... lütfen..."',
+                world: 'dream'
+            },
+            kan_izi: {
+                name: '🩸 Kan İzi',
+                description: 'Rüya dünyasında gördüğünüz kan izleri kiliseye doğru gidiyor.',
+                world: 'dream'
+            },
+            kilise_defteri: {
+                name: '📖 Kilise Defteri',
+                description: 'Son kayıt: "Rahip onları mahzene götürdü. Tanrı affetsin."',
+                world: 'real'
+            },
+            sembol: {
+                name: '⭐ Gizemli Sembol',
+                description: 'Duvarda tuhaf bir sembol. Okültizm ile ilgili olabilir.',
+                world: 'real'
+            },
+            rahip_ruhu: {
+                name: '⛪ Rahip Ruhu',
+                description: 'Rüyada rahip: "Onları kurtarmaya çalıştım ama çok geçti..."',
+                world: 'dream'
+            },
+            kutsal_ayin: {
+                name: '🕯️ Kutsal Ayin',
+                description: 'Rüyada gördüğün ayinde kurban edilenlerin ruhları var.',
+                world: 'dream'
+            },
+            ev_plani: {
+                name: '🗺️ Ev Planı',
+                description: 'Eski ev planı... ama şimdiki yapıyla uyuşmuyor.',
+                world: 'real'
+            },
+            mektup: {
+                name: '✉️ Mektup',
+                description: 'Adresinize gelmiş eski mektup: "Gerçeği öğrenmek istiyorsan, rüyalarını takip et."',
+                world: 'real'
+            },
+            odalar_degisiyor: {
+                name: '🚪 Değişen Odalar',
+                description: 'Rüyanda evin odaları sürekli yer değiştiriyor. Lanet burada.',
+                world: 'dream'
+            },
+            gecenin_sesi: {
+                name: '🌙 Gecenin Sesi',
+                description: 'Gece evin duvarlarından çığlıklar geliyor.',
+                world: 'dream'
+            },
+            kayip_kisi: {
+                name: '👤 Kayıp Kişi',
+                description: 'Ormanda kayıp birinin fotoğrafını buldunuz. Arkasında: "Beni bulun - 1995"',
+                world: 'real'
+            },
+            ayak_izi: {
+                name: '👣 Ayak İzleri',
+                description: 'Taze ayak izleri göle doğru gidiyor.',
+                world: 'real'
+            },
+            agaclar_fisildas: {
+                name: '🌲 Ağaçların Fısıldaması',
+                description: 'Rüyada ağaçlar konuşuyor: "Göl... hepsini göl aldı..."',
+                world: 'dream'
+            },
+            karanlik_varlık: {
+                name: '👹 Karanlık Varlık',
+                description: 'Ormanda sizi takip eden bir gölge var.',
+                world: 'dream'
+            },
+            mezar_kayitlari: {
+                name: '⚰️ Mezar Kayıtları',
+                description: '1950 Kara Gece\'sinde 12 kişi aynı gün gömülmüş.',
+                world: 'real'
+            },
+            son_cenaze: {
+                name: '🪦 Son Cenaze',
+                description: '1995\'teki son cenaze: "Sır mezara indi"',
+                world: 'real'
+            },
+            olulerin_fisiltisi: {
+                name: '💀 Ölülerin Fısıltısı',
+                description: 'Mezarlıkta ruhlar fısıldıyor: "Rahip yalan söyledi..."',
+                world: 'dream'
+            },
+            gece_ayin: {
+                name: '🌑 Gece Ayini',
+                description: 'Rüyada gördüğün ayinde rahip bir şeytan çağırıyor.',
+                world: 'dream'
+            },
+            batan_araba: {
+                name: '🚗 Batık Araba',
+                description: 'Gölde 1995 model bir araba var. İçinde kayıp kişilerin eşyaları.',
+                world: 'real'
+            },
+            cesaret: {
+                name: '💎 Cesaret Kanıtı',
+                description: 'Gölde bulduğun bu ipucu her şeyi çözebilir.',
+                world: 'real'
+            },
+            su_altindan_sesler: {
+                name: '🌊 Su Altından Sesler',
+                description: 'Gölün altından yardım çığlıkları geliyor.',
+                world: 'dream'
+            },
+            batik_sehir: {
+                name: '🏛️ Batık Şehir',
+                description: 'Rüyada gölün altında eski kasaba var. Hala orada yaşayanlar var...',
+                world: 'dream'
+            }
+        };
+
+        function startGame() {
+            document.getElementById('intro').style.display = 'none';
+            document.getElementById('game-container').style.display = 'flex';
+            updateUI();
+            showNotification('Kasabaya hoş geldiniz. İlk günün başladı...');
+            addJournalEntry('Kasabaya vardım. Burası 30 yıldır terk edilmiş. Kaybolan insanların izini bulmam gerekiyor.');
+        }
+
+        function updateUI() {
+            const loc = locations[gameState.location];
+            document.getElementById('location-name').textContent = loc.name.toUpperCase();
+            
+            const times = ['SABAH', 'ÖĞLEN', 'AKŞAM', 'GECE'];
+            document.getElementById('time-display').textContent = `GÜN ${gameState.day} - ${times[['sabah', 'öğlen', 'akşam', 'gece'].indexOf(gameState.timeOfDay)]}`;
+            
+            const worldEl = document.getElementById('world-display');
+            if (gameState.currentWorld === 'real') {
+                worldEl.textContent = 'GERÇEK DÜNYA';
+                worldEl.className = 'world-indicator real-world';
+            } else {
+                worldEl.textContent = 'RÜYA DÜNYASI';
+                worldEl.className = 'world-indicator dream-world';
+            }
+            
+            document.getElementById('clue-count').textContent = `İpucu: ${gameState.clues.length}/15`;
+            document.getElementById('inventory-count').textContent = `Envanter: ${gameState.inventory.length}/10`;
+            document.getElementById('sanity').textContent = `Akıl Sağlığı: ${gameState.sanity}%`;
+            
+            updateClueDisplay();
+        }
+
+        function updateClueDisplay() {
+            const container = document.getElementById('clue-container');
+            container.innerHTML = '';
+            
+            const loc = locations[gameState.location];
+            const availableClues = gameState.currentWorld === 'real' ? loc.clues_real : loc.clues_dream;
+            
+            availableClues.forEach(clueId => {
+                if (!gameState.clues.includes(clueId)) {
+                    const div = document.createElement('div');
+                    div.className = 'clue-item';
+                    div.textContent = '❓ Gizli İpucu';
+                    div.onclick = () => investigateClue(clueId);
+                    container.appendChild(div);
+                }
+            });
+        }
+
+        function investigate() {
+            const loc = locations[gameState.location];
+            showModal('🔍 Araştırma', `${loc.description}<br><br>Bu bölgede araştırabileceğin ipuçlarına tıkla!`);
+            advanceTime();
+        }
+
+        function investigateClue(clueId) {
+            const clue = clueDatabase[clueId];
+            if (!gameState.clues.includes(clueId)) {
+                gameState.clues.push(clueId);
+                showModal('🎯 İpucu Bulundu!', `<strong>${clue.name}</strong><br><br>${clue.description}`);
+                addJournalEntry(`İpucu buldum: ${clue.name} - ${clue.description}`);
+                updateUI();
+                
+                if (gameState.clues.length >= 15) {
+                    setTimeout(endGame, 2000);
+                }
+            }
+        }
+
+        function moveLocation() {
+            const loc = locations[gameState.location];
+            let html = '<strong>Gidebileceğin yerler:</strong><br><br>';
+            
+            loc.connections.forEach(connId => {
+                const connLoc = locations[connId];
+                html += `<button class="action-btn" onclick="goToLocation('${connId}')" style="width: 100%; margin: 5px 0;">${connLoc.name}</button>`;
+            });
+            
+            showModal('🚶 Hareket Et', html);
+        }
+
+        function goToLocation(locId) {
+            gameState.location = locId;
+            if (!gameState.discoveredLocations.includes(locId)) {
+                gameState.discoveredLocations.push(locId);
+                addJournalEntry(`Yeni yer keşfettim: ${locations[locId].name}`);
+            }
+            closeModal();
+            updateUI();
+            advanceTime();
+            showNotification(`${locations[locId].name} bölgesine geldin.`);
+        }
+
+        function openJournal() {
+            let html = '<div class="clue-list">';
+            
+            if (gameState.journalEntries.length === 0) {
+                html += '<p>Henüz günlük girişi yok.</p>';
+            } else {
+                gameState.journalEntries.forEach((entry, i) => {
+                    html += `<div class="clue-list-item"><strong>Gün ${entry.day}:</strong> ${entry.text}</div>`;
+                });
+            }
+            
+            html += '</div>';
+            showModal('📓 Gazeteci Günlüğü', html);
+        }
+
+        function openInventory() {
+            let html = '<div class="clue-list">';
+            html += '<h3>Toplanan İpuçları:</h3>';
+            
+            if (gameState.clues.length === 0) {
+                html += '<p>Henüz ipucu toplanmadı.</p>';
+            } else {
+                gameState.clues.forEach(clueId => {
+                    const clue = clueDatabase[clueId];
+                    html += `<div class="clue-list-item"><strong>${clue.name}</strong><br>${clue.description}</div>`;
+                });
+            }
+            
+            html += '</div>';
+            showModal('🎒 Toplanan İpuçları', html);
+        }
+
+        function sleep() {
+            if (gameState.timeOfDay === 'gece') {
+                gameState.day++;
+                gameState.timeOfDay = 'sabah';
+                gameState.currentWorld = 'real';
+                
+                if (gameState.location === 'ev') {
+                    showModal('💤 Uyudunuz', 'Yeni bir gün başladı. Evin odaları değişmiş gibi hissediyorsun...');
+                    addJournalEntry('Uyudum. Kâbuslar gördüm ama gerçek mi değil mi emin değilim.');
+                } else {
+                    showModal('💤 Uyumak için eve gitmelisiniz', 'Geceleyin sadece evde uyuyabilirsiniz.');
+                }
+            } else {
+                showModal('💤 Uyumak İçin Çok Erken', 'Sadece gece vakti uyuyabilirsiniz.');
+            }
+            updateUI();
+        }
+
+        function switchWorld() {
+            if (gameState.currentWorld === 'real') {
+                gameState.currentWorld = 'dream';
+                gameState.sanity -= 5;
+                showNotification('Rüya dünyasına geçtiniz... Her şey farklı görünüyor.');
+                addJournalEntry('Rüya dünyasına geçtim. Bu dünya bana gerçeği gösterebilir mi?');
+            } else {
+                gameState.currentWorld = 'real';
+                gameState.sanity += 3;
+                showNotification('Gerçek dünyaya döndünüz.');
+                addJournalEntry('Gerçek dünyaya geri döndüm. Ama rüyada gördüklerim kafamdan çıkmıyor.');
+            }
+            
+            if (gameState.sanity < 0) gameState.sanity = 0;
+            if (gameState.sanity > 100) gameState.sanity = 100;
+            
+            updateUI();
+        }
+
+        function advanceTime() {
+            const timeOrder = ['sabah', 'öğlen', 'akşam', 'gece'];
+            const currentIndex = timeOrder.indexOf(gameState.timeOfDay);
+            
+            if (currentIndex < timeOrder.length - 1) {
+                gameState.timeOfDay = timeOrder[currentIndex + 1];
+            }
+            
+            if (gameState.currentWorld === 'dream') {
+                gameState.sanity -= 2;
+                if (gameState.sanity < 0) gameState.sanity = 0;
+            }
+            
+            updateUI();
+        }
+
+        function showModal(title, content) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-text').innerHTML = content;
+            document.getElementById('modal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('modal').style.display = 'none';
+        }
+
+        function showNotification(message) {
+            const notif = document.createElement('div');
+            notif.className = 'notification';
+            notif.textContent = message;
+            document.body.appendChild(notif);
+            
+            setTimeout(() => {
+                notif.remove();
+            }, 3000);
+        }
+
+        function addJournalEntry(text) {
+            gameState.journalEntries.push({
+                day: gameState.day,
+                time: gameState.timeOfDay,
+                text: text
+            });
+        }
+
+        function endGame() {
+            let html = `
+                <h3>🎊 TEBRİKLER! 🎊</h3>
+                <p style="margin: 20px 0;">Tüm ipuçlarını topladınız ve kasabanın sırrını çözdünüz!</p>
+                <hr style="border: 1px solid #8b4513; margin: 20px 0;">
+                <h3>📖 SON RAPOR:</h3>
+                <p><strong>Gün:</strong> ${gameState.day}</p>
+                <p><strong>Akıl Sağlığı:</strong> ${gameState.sanity}%</p>
+                <p><strong>Toplanan İpuçları:</strong> ${gameState.clues.length}/15</p>
+                <hr style="border: 1px solid #8b4513; margin: 20px 0;">
+                <h3>🔍 GERÇEĞİN AÇIĞA ÇIKMASI:</h3>
+                <p style="line-height: 1.8;">
+                    1950'deki Kara Gece'de Rahip, kasaba halkını bir ayinde topladı. 
+                    Şeytani bir güç çağırmaya çalıştı ama lanet tüm kasabayı mahvetti. 
+                    1995'te kaybolanlar ise o lanetli ayinin kurbanlarıydı. 
+                    Göldeki batık şehir, lanetten kaçamayan ruhların mahpusolduğu yerdi.
+                    <br><br>
+                    Sen, bir gazeteci olarak bu gerçeği ortaya çıkardın ve ruhları özgür bıraktın.
+                </p>
+                <hr style="border: 1px solid #8b4513; margin: 20px 0;">
+                <button class="action-btn" onclick="location.reload()" style="width: 100%; margin-top: 20px;">🔄 YENİDEN OYNA</button>
+            `;
+            
+            showModal('🏆 OYUN BİTTİ', html);
+        }
+
+        // Klavye kontrolleri
+        document.addEventListener('keydown', (e) => {
+            switch(e.key) {
+                case '1':
+                    investigate();
+                    break;
+                case '2':
+                    moveLocation();
+                    break;
+                case '3':
+                    openJournal();
+                    break;
+                case '4':
+                    openInventory();
+                    break;
+                case '5':
+                    sleep();
+                    break;
+                case '6':
+                    switchWorld();
+                    break;
+                case 'Escape':
+                    closeModal();
+                    break;
+            }
+        });
+
+        // Modal dışına tıklama
+        document.getElementById('modal').addEventListener('click', (e) => {
+            if (e.target.id === 'modal') {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>
